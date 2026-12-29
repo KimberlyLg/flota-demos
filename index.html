@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Flota DEMOS FOTON - HDT</title>
+<style>
+body{margin:0;background:#f4f5f7;color:#17191c;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:20px 14px}
+.box{background:#fff;border:1px solid #dfe2e6;border-radius:12px;overflow-x:auto;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:10px 14px;border-bottom:1px solid #dfe2e6;text-align:left}
+select{font:inherit;padding:8px 12px;border-radius:8px;margin:0 8px 12px 0}
+.k0{background:#cfe8ff}.k1{background:#d4f2d2}.k2{background:#fff1b8}.k3{background:#e8daf8}
+</style></head><body><main>
+<h1>Flota DEMOS FOTON - HDT</h1><p id="msg">Cargando…</p>
+<div class="box"><table id="sum"></table></div>
+<select id="m"></select><select id="p"></select> <span id="n"></span>
+<div class="box"><table id="list"></table></div>
+</main><script>
+// PEGA AQUÍ el enlace CSV publicado de la pestaña "https://docs.google.com/spreadsheets/d/e/2PACX-1vRbrTwJ9MYp_2vsR65_EcRri2rpXY5EXqHxgIY3N6KUyGz56e7NY2o3QOuNRAF8Ng/pub?output=csv"
+const CSV="PEGA_AQUI_TU_ENLACE_CSV";
+const P=["2.714","3.083","3.364","3.730"],M=["EST-A ISG","EST-A X13","GALAXY"];
+const $=i=>document.getElementById(i);
+let head=[],data=[];
+function parse(t){const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const x=t[i];
+ if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}
+ else if(x==='"')q=true;else if(x===","){r.push(c);c=""}else if(x==="\n"){r.push(c);R.push(r);r=[];c=""}else if(x!=="\r")c+=x}
+ r.push(c);R.push(r);return R}
+function row(tb,cells,tag="td",k){const tr=document.createElement("tr");cells.forEach((v,i)=>{const e=document.createElement(tag);e.textContent=v;if(k&&k[0]===i)e.className="k"+k[1];tr.append(e)});tb.append(tr)}
+const col=n=>head.indexOf(n);
+const paso=r=>Number(String(r[col("Paso")]).replace(",",".")).toFixed(3);
+function render(){
+ const s=$("sum");s.textContent="";row(s,["Paso",...M,"Total"],"th");
+ P.forEach((p,i)=>{const u=data.filter(r=>paso(r)===p);row(s,[p,...M.map(m=>u.filter(r=>r[col("Modelo")]===m).length),u.length],"td",[0,i])});
+ row(s,["Total",...M.map(m=>data.filter(r=>r[col("Modelo")]===m).length),data.length]);
+ const shown=data.filter(r=>(!$("m").value||r[col("Modelo")]===$("m").value)&&(!$("p").value||paso(r)===$("p").value));
+ const l=$("list");l.textContent="";row(l,head,"th");shown.forEach(r=>row(l,r,"td",[col("Paso"),P.indexOf(paso(r))]));
+ $("n").textContent="Unidades mostradas: "+shown.length;
+}
+[["m","Todos los modelos",M],["p","Todos los pasos",P]].forEach(([id,t,o])=>{$(id).append(new Option(t,""),...o.map(v=>new Option(v,v)));$(id).onchange=render});
+fetch(CSV).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+ const R=parse(t),h=R.findIndex(r=>r.includes("Modelo")&&r.includes("VIN"));if(h<0)throw 0;
+ head=R[h];data=R.slice(h+1).filter(r=>r[col("VIN")]);$("msg").textContent=data.length+" unidades demo";render();
+}).catch(()=>$("msg").textContent="No se pudieron cargar los datos. Revisa el enlace CSV.");
+</script></body></html>
