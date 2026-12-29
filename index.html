@@ -10,10 +10,10 @@ select{font:inherit;padding:8px 12px;border-radius:8px;margin:0 8px 12px 0}
 </style></head><body><main>
 <h1>Flota DEMOS FOTON - HDT</h1><p id="msg">Cargando…</p>
 <div class="box"><table id="sum"></table></div>
-<select id="m"></select><select id="p"></select> <span id="n"></span>
+<input id="q" type="search" placeholder="Buscar VIN o paso" style="font:inherit;padding:8px 12px;border:1px solid #767676;border-radius:8px;margin:0 8px 12px 0"><select id="m"></select><select id="p"></select> <span id="n"></span>
 <div class="box"><table id="list"></table></div>
 </main><script>
-// PEGA AQUÍ el enlace CSV publicado de la pestaña "https://docs.google.com/spreadsheets/d/e/2PACX-1vRbrTwJ9MYp_2vsR65_EcRri2rpXY5EXqHxgIY3N6KUyGz56e7NY2o3QOuNRAF8Ng/pub?output=csv"
+// PEGA AQUÍ el enlace CSV publicado de la pestaña "Publica"
 const CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vRbrTwJ9MYp_2vsR65_EcRri2rpXY5EXqHxgIY3N6KUyGz56e7NY2o3QOuNRAF8Ng/pub?gid=1274480617&single=true&output=csv";
 const P=["2.714","3.083","3.364","3.730"],M=["EST-A ISG","EST-A X13","GALAXY"];
 const $=i=>document.getElementById(i);
@@ -29,11 +29,13 @@ function render(){
  const s=$("sum");s.textContent="";row(s,["Paso",...M,"Total"],"th");
  P.forEach((p,i)=>{const u=data.filter(r=>paso(r)===p);row(s,[p,...M.map(m=>u.filter(r=>r[col("Modelo")]===m).length),u.length],"td",[0,i])});
  row(s,["Total",...M.map(m=>data.filter(r=>r[col("Modelo")]===m).length),data.length]);
- const shown=data.filter(r=>(!$("m").value||r[col("Modelo")]===$("m").value)&&(!$("p").value||paso(r)===$("p").value));
+ const q=$("q").value.trim().toUpperCase().replace(",",".");
+ const shown=data.filter(r=>(!q||String(r[col("VIN")]).toUpperCase().includes(q)||paso(r).includes(q))&&(!$("m").value||r[col("Modelo")]===$("m").value)&&(!$("p").value||paso(r)===$("p").value));
  const l=$("list");l.textContent="";row(l,head,"th");shown.forEach(r=>row(l,r,"td",[col("Paso"),P.indexOf(paso(r))]));
  $("n").textContent="Unidades mostradas: "+shown.length;
 }
 [["m","Todos los modelos",M],["p","Todos los pasos",P]].forEach(([id,t,o])=>{$(id).append(new Option(t,""),...o.map(v=>new Option(v,v)));$(id).onchange=render});
+$("q").oninput=render;
 fetch(CSV).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
  const R=parse(t),h=R.findIndex(r=>r.includes("Modelo")&&r.includes("VIN"));if(h<0)throw 0;
  head=R[h];data=R.slice(h+1).filter(r=>r[col("VIN")]);$("msg").textContent=data.length+" unidades demo";render();
